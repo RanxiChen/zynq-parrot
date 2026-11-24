@@ -1,4 +1,5 @@
 from pathlib import Path
+import sys
 
 bp = Path('import/black-parrot')
 sub = Path('import/black-parrot-subsystems')
@@ -27,6 +28,18 @@ extra = [
     'a7/rtl/a7_subsystem.sv',
 ]
 lines = list(dict.fromkeys(lines + list(map(str, extra))))
+if sys.argv[1:] == ['--fpga']:
+    stl = bp / 'external/basejump_stl'
+    hard = stl / 'hard/ultrascale_plus'
+    # The upstream ZynqParrot Vivado build selects by matching file basename.
+    replacements = {source.name: str(source) for source in hard.glob('*/*.sv')}
+    generic_bit_mask = str(stl / 'bsg_mem/bsg_mem_1rw_sync_mask_write_bit_synth.sv')
+    lines = [
+        replacements.get(Path(line).name, line) if line.startswith(str(stl)) else line
+        for line in lines if line != generic_bit_mask
+    ]
+elif sys.argv[1:]:
+    raise SystemExit('usage: sources.py [--fpga]')
 for line in lines:
     source = line[len('+incdir+'):] if line.startswith('+incdir+') else line
     if not Path(source).exists():

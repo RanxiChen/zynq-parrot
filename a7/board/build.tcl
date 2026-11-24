@@ -1,16 +1,22 @@
-if {[llength $argv] != 3} {error "Usage: build.tcl SOURCE OUTPUT uart|pcie"}
-lassign $argv root out profile
+if {[llength $argv] != 4} {error "Usage: build.tcl SOURCE OUTPUT uart|pcie fresh|resume"}
+lassign $argv root out profile mode
+if {$mode ni {fresh resume}} {error "Unknown build mode $mode"}
 set root [file normalize $root]
 set out [file normalize $out]
 if {$profile ni {uart pcie}} {error "Unknown build profile $profile"}
 set_param general.maxThreads 4
-create_project a7-$profile $out/project -part xcku040-ffva1156-2-e
-config_ip_cache -disable_cache
-set_property target_language Verilog [current_project]
-set_property XPM_LIBRARIES {XPM_CDC XPM_MEMORY} [current_project]
+if {$mode eq "fresh"} {
+    create_project a7-$profile $out/project -part xcku040-ffva1156-2-e
+    config_ip_cache -disable_cache
+    set_property target_language Verilog [current_project]
+    set_property XPM_LIBRARIES {XPM_CDC XPM_MEMORY} [current_project]
+} else {
+    open_project $out/project/a7-$profile.xpr
+    reset_run synth_1
+}
 set includes {}
 set rtl {}
-foreach entry [split [string trim [exec python3 $root/a7/sources.py]] "\n"] {
+foreach entry [split [string trim [exec python3 $root/a7/sources.py --fpga]] "\n"] {
     if {[string first "+incdir+" $entry] == 0} {
         lappend includes $root/[string range $entry 8 end]
     } else {
@@ -29,45 +35,58 @@ if {$profile eq "uart"} {
     }
     lappend rtl $root/a7/board/a7_pcie_mailbox.sv $root/a7/board/a7_pcie_link.sv
 }
-add_files -norecurse $rtl
+if {$mode eq "fresh"} {
+    add_files -norecurse $rtl
+} else {
+    foreach existing [get_files -of_objects [get_filesets sources_1]] {
+        if {[string match "$root/import/*" $existing] && $existing ni $rtl} {
+            remove_files $existing
+        }
+    }
+    foreach path $rtl {
+        if {![llength [get_files -quiet $path]]} {add_files -norecurse $path}
+    }
+}
 set_property include_dirs $includes [current_fileset]
 set_property verilog_define $defines [current_fileset]
 
-set rom [file normalize $root/../ctrl-v1/src/main/resources/fase_ctrl_microcode.hex]
-add_files -norecurse $rom
-set_property file_type {Memory Initialization Files} [get_files $rom]
-set setup [open $out/pre-synth.tcl w]
-puts $setup {set_param general.maxThreads 4}
-puts $setup {file mkdir src/main/resources}
-puts $setup [list file copy -force $rom src/main/resources/fase_ctrl_microcode.hex]
-puts $setup {puts "A7_CTRL_ROM_STAGED [file normalize src/main/resources/fase_ctrl_microcode.hex]" }
-close $setup
-set setup [open $out/cap-threads.tcl w]
-puts $setup {set_param general.maxThreads 4}
-close $setup
-add_files -fileset utils_1 -norecurse [list $out/pre-synth.tcl $out/cap-threads.tcl]
+if {$mode eq "fresh"} {
+    set rom [file normalize $root/../ctrl-v1/src/main/resources/fase_ctrl_microcode.hex]
+    add_files -norecurse $rom
+    set_property file_type {Memory Initialization Files} [get_files $rom]
+    set setup [open $out/pre-synth.tcl w]
+    puts $setup {set_param general.maxThreads 4}
+    puts $setup {file mkdir src/main/resources}
+    puts $setup [list file copy -force $rom src/main/resources/fase_ctrl_microcode.hex]
+    puts $setup {puts "A7_CTRL_ROM_STAGED [file normalize src/main/resources/fase_ctrl_microcode.hex]" }
+    close $setup
+    set setup [open $out/cap-threads.tcl w]
+    puts $setup {set_param general.maxThreads 4}
+    close $setup
+    add_files -fileset utils_1 -norecurse [list $out/pre-synth.tcl $out/cap-threads.tcl]
 
-create_ip -name clk_wiz -vendor xilinx.com -library ip -version 6.0 -module_name a7_clock
-set_property -dict [list CONFIG.PRIM_SOURCE No_buffer CONFIG.PRIM_IN_FREQ 125.000 \
-    CONFIG.CLK_OUT1_PORT clk_50 CONFIG.CLKOUT1_REQUESTED_OUT_FREQ 50.000 \
-    CONFIG.USE_LOCKED true CONFIG.USE_RESET true] [get_ips a7_clock]
-create_ip -name vio -vendor xilinx.com -library ip -version 3.0 -module_name a7_status
-set_property -dict [list CONFIG.C_NUM_PROBE_IN 1 CONFIG.C_PROBE_IN0_WIDTH 16 \
-    CONFIG.C_NUM_PROBE_OUT 0] [get_ips a7_status]
-generate_target all [get_ips {a7_clock a7_status}]
-foreach ip [get_ips {a7_clock a7_status}] {create_ip_run $ip}
-foreach block [expr {$profile eq "uart" ? {ddr} : {ddr pcie}}] {
-    source $root/a7/reuse/create_kcu105_$block.tcl
-    set bd [get_files -quiet */kcu105_$block.bd]
-    if {[llength $bd] != 1} {error "Missing block design $block"}
-    generate_target all $bd
-    add_files -norecurse [make_wrapper -files $bd -top]
-    create_ip_run $bd
+    create_ip -name clk_wiz -vendor xilinx.com -library ip -version 6.0 -module_name a7_clock
+    set_property -dict [list CONFIG.PRIM_SOURCE No_buffer CONFIG.PRIM_IN_FREQ 125.000 \
+        CONFIG.CLK_OUT1_PORT clk_50 CONFIG.CLKOUT1_REQUESTED_OUT_FREQ 50.000 \
+        CONFIG.USE_LOCKED true CONFIG.USE_RESET true] [get_ips a7_clock]
+    create_ip -name vio -vendor xilinx.com -library ip -version 3.0 -module_name a7_status
+    set_property -dict [list CONFIG.C_NUM_PROBE_IN 1 CONFIG.C_PROBE_IN0_WIDTH 16 \
+        CONFIG.C_NUM_PROBE_OUT 0] [get_ips a7_status]
+    generate_target all [get_ips {a7_clock a7_status}]
+    foreach ip [get_ips {a7_clock a7_status}] {create_ip_run $ip}
+    foreach block [expr {$profile eq "uart" ? {ddr} : {ddr pcie}}] {
+        source $root/a7/reuse/create_kcu105_$block.tcl
+        set bd [get_files -quiet */kcu105_$block.bd]
+        if {[llength $bd] != 1} {error "Missing block design $block"}
+        generate_target all $bd
+        add_files -norecurse [make_wrapper -files $bd -top]
+        create_ip_run $bd
+    }
+
+    read_xdc $root/a7/board/kcu105.xdc
+    if {$profile eq "uart"} {read_xdc $root/a7/reuse/fase_uart.xdc}
+    if {$profile eq "pcie"} {read_xdc $root/a7/reuse/fase_pcie.xdc}
 }
-
-read_xdc $root/a7/board/kcu105.xdc
-if {$profile eq "uart"} {read_xdc $root/a7/reuse/fase_uart.xdc}
-if {$profile eq "pcie"} {read_xdc $root/a7/reuse/fase_pcie.xdc}
 set_property top a7_kcu105 [current_fileset]
 update_compile_order -fileset sources_1
 set_property strategy Flow_PerfOptimized_high [get_runs synth_1]

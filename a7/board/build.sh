@@ -3,6 +3,7 @@ set -euo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
 cd "$root"
 profile=$1
+mode=${3:-fresh}
 out=$(realpath -m "$2")
 mkdir -p "$out"
 git rev-parse HEAD > "$out/source-revision"
@@ -10,7 +11,7 @@ vivado=/home/chen/Tool/FPGA/Vivado/2022.2/bin/vivado
 run() {
     cores=$(python3 -c 'import os, sys; cpus=sorted(os.sched_getaffinity(0)); first=int(sys.argv[1])*4; print(",".join(map(str, cpus[first:first+4] or cpus[:4])))' "$1")
     taskset --cpu-list "$cores" "$vivado" -mode batch -source "$root/a7/board/build.tcl" \
-        -log "$out/vivado.log" -journal "$out/vivado.jou" -tclargs "$root" "$out" "$profile"
+        -log "$out/vivado.log" -journal "$out/vivado.jou" -tclargs "$root" "$out" "$profile" "$mode"
 }
 while true; do
     for slot in 0 1; do
