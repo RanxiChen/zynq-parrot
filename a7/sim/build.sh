@@ -32,16 +32,33 @@ PY
 rtl_args=()
 case "$profile" in
   p1) top=a7_subsystem; test=p1.cpp ;;
-  fsm|microcode)
+  fsm|microcode|fsm-fast|microcode-fast)
     top=a7_run
     test=uart.cpp
-    [[ "$profile" == fsm ]] && rtl_args+=(-Gfsm_p=1)
-    realpath a7/reuse/uart_primitives.v a7/reuse/cheshire_fase_uart.sv \
+    [[ "$profile" == fsm* ]] && rtl_args+=(-Gfsm_p=1)
+    uart=a7/reuse/uart_primitives.v
+    if [[ "$profile" == *-fast ]]; then
+      # Preserve serial pin transitions, sampling and both hardware FIFO stages.
+      # Only the two divider reload values change in the simulation copy.
+      python3 - "$uart" "$out/uart_primitives_fast.v" <<'UART'
+from pathlib import Path
+import sys
+
+source = Path(sys.argv[1]).read_text()
+assert source.count("cntReg <= 20'h6c") == 2
+assert source.count("cntReg <= 20'ha2") == 1
+source = source.replace("cntReg <= 20'h6c", "cntReg <= 20'h0b")
+source = source.replace("cntReg <= 20'ha2", "cntReg <= 20'h11")
+Path(sys.argv[2]).write_text(source)
+UART
+      uart="$out/uart_primitives_fast.v"
+    fi
+    realpath "$uart" a7/reuse/cheshire_fase_uart.sv \
       ../ctrl-v1/rtl/NulCPUCtrlMP.v ../ctrl-v1/rtl/NulCPUCtrlMPMicrocode.v \
       a7/rtl/a7_fase_system.sv a7/rtl/a7_run.sv >> "$out/sources.f"
     ;;
   *) echo "unknown profile $profile" >&2; exit 2 ;;
 esac
-exec verilator --cc --exe --build -j 4 --assert -Wno-fatal +define+BP_FASE \
+exec verilator --cc --exe --build -j 4 -O3 -MAKEFLAGS "OPT_FAST=-O3" --assert -Wno-fatal +define+BP_FASE \
   --top-module "$top" --Mdir "$out" -f "$out/sources.f" "${rtl_args[@]}" \
   -CFLAGS '-std=c++20' "$PWD/a7/sim/$test"
