@@ -8,8 +8,12 @@ build=$workspace/build
 evidence=$workspace/evidence
 profile=$1
 shift
-a7/sim/build.sh "$profile" > "$evidence/p2-$profile-build.log" 2>&1
-out=$(mktemp -d "$evidence/p2-$profile.XXXXXX")
+label=$profile
+if [[ "${A7_FPGA_MODELS:-0}" == 1 ]]; then
+    label=fpga-$profile
+fi
+a7/sim/build.sh "$profile" "$build/$label" > "$evidence/p2-$label-build.log" 2>&1
+out=$(mktemp -d "$evidence/p2-$label.XXXXXX")
 bit_cycles=108
 [[ "$profile" == *-fast ]] && bit_cycles=12
 cat > "$out/launch" <<LAUNCH
@@ -18,7 +22,7 @@ set -e
 mkdir -p src/main/resources
 cp "$workspace/ctrl-v1/src/main/resources/fase_ctrl_microcode.hex" src/main/resources/
 export A7_UART_BIT_CYCLES=$bit_cycles
-exec "$build/$profile/Va7_run" "\$@"
+exec "$build/$label/Va7_run" "\$@"
 LAUNCH
 chmod +x "$out/launch"
 pids=()
