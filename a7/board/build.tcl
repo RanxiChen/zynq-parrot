@@ -5,6 +5,7 @@ set out [file normalize $out]
 if {$profile ni {uart pcie}} {error "Unknown build profile $profile"}
 set_param general.maxThreads 4
 create_project a7-$profile $out/project -part xcku040-ffva1156-2-e
+config_ip_cache -disable_cache
 set_property target_language Verilog [current_project]
 set_property XPM_LIBRARIES {XPM_CDC XPM_MEMORY} [current_project]
 set includes {}
@@ -39,11 +40,12 @@ set setup [open $out/pre-synth.tcl w]
 puts $setup {set_param general.maxThreads 4}
 puts $setup {file mkdir src/main/resources}
 puts $setup [list file copy -force $rom src/main/resources/fase_ctrl_microcode.hex]
+puts $setup {puts "A7_CTRL_ROM_STAGED [file normalize src/main/resources/fase_ctrl_microcode.hex]" }
 close $setup
-set setup [open $out/pre-impl.tcl w]
+set setup [open $out/cap-threads.tcl w]
 puts $setup {set_param general.maxThreads 4}
 close $setup
-add_files -fileset utils_1 -norecurse [list $out/pre-synth.tcl $out/pre-impl.tcl]
+add_files -fileset utils_1 -norecurse [list $out/pre-synth.tcl $out/cap-threads.tcl]
 
 create_ip -name clk_wiz -vendor xilinx.com -library ip -version 6.0 -module_name a7_clock
 set_property -dict [list CONFIG.PRIM_SOURCE No_buffer CONFIG.PRIM_IN_FREQ 125.000 \
@@ -70,11 +72,23 @@ set_property top a7_kcu105 [current_fileset]
 update_compile_order -fileset sources_1
 set_property strategy Flow_PerfOptimized_high [get_runs synth_1]
 set_property strategy Performance_ExtraTimingOpt [get_runs impl_1]
+foreach synth [get_runs -filter {IS_SYNTHESIS == 1}] {
+    set_property STEPS.SYNTH_DESIGN.TCL.PRE $out/cap-threads.tcl $synth
+}
 set_property STEPS.SYNTH_DESIGN.TCL.PRE $out/pre-synth.tcl [get_runs synth_1]
-set_property STEPS.INIT_DESIGN.TCL.PRE $out/pre-impl.tcl [get_runs impl_1]
+set_property STEPS.INIT_DESIGN.TCL.PRE $out/cap-threads.tcl [get_runs impl_1]
 launch_runs synth_1 -jobs 1
 wait_on_run synth_1
 if {[get_property PROGRESS [get_runs synth_1]] ne "100%"} {error "A7_SYNTHESIS_FAILED"}
+set synth_log [file join [get_property DIRECTORY [get_runs synth_1]] runme.log]
+set fd [open $synth_log]
+set synth_diagnostic [read $fd]
+close $fd
+if {[string first A7_CTRL_ROM_STAGED $synth_diagnostic] < 0 ||
+    [regexp -line {.*8-4445.*fase_ctrl_microcode} $synth_diagnostic]} {
+    error "ctrl-v1 ROM import failed; see $synth_log"
+}
+puts "A7_CTRL_ROM_LOAD_CHECK_PASS"
 open_run synth_1
 file mkdir $out/reports
 report_utilization -file $out/reports/synth-utilization.rpt

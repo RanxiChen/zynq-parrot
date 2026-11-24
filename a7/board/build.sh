@@ -8,7 +8,8 @@ mkdir -p "$out"
 git rev-parse HEAD > "$out/source-revision"
 vivado=/home/chen/Tool/FPGA/Vivado/2022.2/bin/vivado
 run() {
-    "$vivado" -mode batch -source "$root/a7/board/build.tcl" \
+    cores=$(python3 -c 'import os, sys; cpus=sorted(os.sched_getaffinity(0)); first=int(sys.argv[1])*4; print(",".join(map(str, cpus[first:first+4] or cpus[:4])))' "$1")
+    taskset --cpu-list "$cores" "$vivado" -mode batch -source "$root/a7/board/build.tcl" \
         -log "$out/vivado.log" -journal "$out/vivado.jou" -tclargs "$root" "$out" "$profile"
 }
 while true; do
@@ -16,7 +17,7 @@ while true; do
         exec 9>"/home/chen/.locks/vivado-slot-$slot"
         if flock -n 9; then
             printf 'Reserved Vivado slot %s\n' "$slot"
-            run
+            run "$slot"
             exit
         fi
         exec 9>&-
