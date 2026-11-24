@@ -35,6 +35,7 @@ if sys.argv[1:] == ['--fpga']:
     replacements = {
         source.name: str(source) for source in hard.glob('bsg_*/*.sv')
     }
+    replacements['bsg_popcount.sv'] = 'a7/rtl/bsg_popcount_ultrascale.sv'
     generic_bit_mask = str(stl / 'bsg_mem/bsg_mem_1rw_sync_mask_write_bit_synth.sv')
     lines = [
         replacements.get(Path(line).name, line) if line.startswith(str(stl)) else line
