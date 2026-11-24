@@ -8,6 +8,7 @@ queue=/home/chen/board-queue
 out=$queue/20261124-A7-blackparrot-$link
 [[ ! -e "$out" ]]
 rg -qx "A7_BITSTREAM_PASS $link" "$run/vivado.log"
+[[ -s "$run/a7-$link.bit" && -s "$run/a7-$link.ltx" ]]
 stage=$(mktemp -d "$queue/.a7-$link.XXXXXX")
 trap 'test ! -d "$stage" || rm -rf -- "$stage"' EXIT
 install -d "$stage"/{images,reports,elf,reference}
@@ -39,6 +40,7 @@ if [[ "$link" == pcie ]]; then
     install -m 0755 "$workspace/build/pcie-reset" "$stage/"
 fi
 {
+    git branch --show-current
     git show -s --format='zparrot %D %H' "$(<"$run/source-revision")"
     git -C import/black-parrot show -s --format='black-parrot %D %H'
     git -C import/black-parrot-subsystems show -s --format='subsystems %D %H'
@@ -62,7 +64,7 @@ KCU105 xcku040，单核 BlackParrot，50 MHz，DDR4，ctrl-v1 微码版。镜像
 - E3-6 的两栏源码变更统计见 A7 验收记录。时序和资源见 reports/。本包不改变控制器和微码。
 
 先运行 \`sha256sum --check READY && python3 -B validate-board.py --verify-package\`。
-探针 transport_status[4] 为 DDR 就绪，bit 3 为链接就绪，bit 2 为故障。三项测试结果分别需要显示 PASS。
+VIO 探针 transport_status[4] 为 DDR 就绪，bit 3 为链接就绪，bit 2 为故障。三颗 LED 的 bit 0、1、2 对应 DDR、控制器和故障。三项测试结果分别需要显示 PASS。
 EOF
 if [[ "$link" == uart ]]; then
     cat >> "$stage/README.md" <<'UART'

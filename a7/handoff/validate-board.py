@@ -57,7 +57,8 @@ def main():
         parser.error(f"the package does not contain the {profile} image")
     if args.uart and args.case is None:
         parser.error("select one --case for UART after each external SoC reset")
-    if args.evidence.resolve().is_relative_to(ROOT):
+    destination = args.evidence.resolve()
+    if destination == ROOT or ROOT in destination.parents:
         parser.error("write runtime evidence to a directory outside the read-only package")
     from validate import compare
 
