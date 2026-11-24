@@ -28,6 +28,7 @@ extra = [
 ]
 lines = list(dict.fromkeys(lines + list(map(str, extra))))
 for line in lines:
-    if not Path(line.removeprefix('+incdir+')).exists():
+    source = line[len('+incdir+'):] if line.startswith('+incdir+') else line
+    if not Path(source).exists():
         raise FileNotFoundError(line)
 print('\n'.join(lines))
