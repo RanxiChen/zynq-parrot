@@ -32,12 +32,15 @@ if sys.argv[1:] == ['--fpga']:
     stl = bp / 'external/basejump_stl'
     hard = stl / 'hard/ultrascale_plus'
     # The upstream ZynqParrot Vivado build selects by matching file basename.
-    replacements = {source.name: str(source) for source in hard.glob('*/*.sv')}
+    replacements = {
+        source.name: str(source) for source in hard.glob('bsg_*/*.sv')
+    }
     generic_bit_mask = str(stl / 'bsg_mem/bsg_mem_1rw_sync_mask_write_bit_synth.sv')
     lines = [
         replacements.get(Path(line).name, line) if line.startswith(str(stl)) else line
         for line in lines if line != generic_bit_mask
     ]
+    lines.append(str(stl / 'bsg_mem/bsg_mem_1rw_sync_mask_write_bit_from_1r1w.sv'))
 elif sys.argv[1:]:
     raise SystemExit('usage: sources.py [--fpga]')
 for line in lines:

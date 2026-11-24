@@ -7,7 +7,11 @@ mkdir -p "$out"
 
 # In Verilator 5.028 the deferred immediate check can observe stale combinational
 # results. Recheck at the active clock edge in the simulation copy only.
-python3 a7/sources.py > "$out/sources.f"
+source_args=()
+if [[ "${A7_FPGA_MODELS:-0}" == 1 ]]; then
+    source_args+=(--fpga)
+fi
+python3 a7/sources.py "${source_args[@]}" > "$out/sources.f"
 ptr=import/black-parrot/external/basejump_stl/bsg_misc/bsg_circular_ptr.sv
 python3 - "$ptr" "$out" <<'PY'
 from pathlib import Path
