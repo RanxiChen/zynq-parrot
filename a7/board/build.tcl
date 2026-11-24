@@ -47,6 +47,10 @@ if {$mode eq "fresh"} {
         if {![llength [get_files -quiet $path]]} {add_files -norecurse $path}
     }
 }
+# This pinned HardFloat fork uses SystemVerilog casts in .v sources.
+set hardfloat [get_files -regexp {^.*/external/HardFloat/source/.*\.v$}]
+if {![llength $hardfloat]} {error "HardFloat sources are missing"}
+set_property file_type SystemVerilog $hardfloat
 set_property include_dirs $includes [current_fileset]
 set_property verilog_define $defines [current_fileset]
 
