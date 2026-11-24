@@ -57,6 +57,15 @@ UART
       ../ctrl-v1/rtl/NulCPUCtrlMP.v ../ctrl-v1/rtl/NulCPUCtrlMPMicrocode.v \
       a7/rtl/a7_fase_system.sv a7/rtl/a7_run.sv >> "$out/sources.f"
     ;;
+  bar)
+    top=a7_run
+    test=bar.cpp
+    rtl_args+=(+define+A7_SIM_BAR)
+    realpath ../ctrl-v1/rtl/NulCPUCtrlMP.v ../ctrl-v1/rtl/NulCPUCtrlMPMicrocode.v \
+      a7/board/a7_pcie_mailbox.sv a7/reuse/fase_byte_fifo.v \
+      a7/reuse/fase_stage1_bar.v a7/reuse/fase_stage1_reset.v \
+      a7/rtl/a7_fase_system.sv a7/rtl/a7_run.sv >> "$out/sources.f"
+    ;;
   *) echo "unknown profile $profile" >&2; exit 2 ;;
 esac
 exec verilator --cc --exe --build -j 4 -O3 -MAKEFLAGS "OPT_FAST=-O3" --assert -Wno-fatal +define+BP_FASE \
