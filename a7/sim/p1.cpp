@@ -1,6 +1,8 @@
 #include "Va7_subsystem.h"
 #include "bench.hpp"
 
+#include <bit>
+
 #include <iostream>
 #include <sstream>
 
@@ -141,7 +143,12 @@ int main(int argc, char** argv) {
         test.inject(0xf2038053); // fmv.d.x f0,x7
         test.inject(0xe2000553); // fmv.x.d x10,f0
         test.check(test.read(10), 0x3ff0000000000000ull, "floating point moves");
-        std::cout << "PASS M-mode PMP, ALU, DIV, FP @" << test.bench.cycles << std::endl;
+        for (uint64_t pattern : {0ull, 0xffffffffffffffffull, 0x9a87b654c3210110ull}) {
+            test.write(7, pattern);
+            test.inject(0x60239513); // cpop a0,t2
+            test.check(test.read(10), std::popcount(pattern), "CPOP");
+        }
+        std::cout << "PASS M-mode PMP, ALU, DIV, FP and CPOP @" << test.bench.cycles << std::endl;
 
         test.store(0x80000400, 0xfeedface11223344ull);
         test.inject(0x0002b503); // ld x10,0(x5)
