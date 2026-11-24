@@ -10,7 +10,7 @@ git rev-parse HEAD > "$out/source-revision"
 vivado=/home/chen/Tool/FPGA/Vivado/2022.2/bin/vivado
 source_script=$root/a7/board/build.tcl
 arguments=("$root" "$out" "$profile" "$mode")
-if [[ "$mode" == reroute || "$mode" == hold-fix ]]; then
+if [[ "$mode" == reroute || "$mode" == hold-fix || "$mode" == reset-fabric ]]; then
     source_script=$root/a7/board/close-timing.tcl
     arguments+=("$(realpath "$4")")
 fi
