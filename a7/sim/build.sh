@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+profile=$1
+out=$(realpath -m "${2:-../build/$profile}")
+mkdir -p "$out"
+
+# In Verilator 5.028 the deferred immediate check can observe stale combinational
+# results. Recheck at the active clock edge in the simulation copy only.
+python3 a7/sources.py > "$out/sources.f"
+ptr=import/black-parrot/external/basejump_stl/bsg_misc/bsg_circular_ptr.sv
+python3 - "$ptr" "$out" <<'PY'
+from pathlib import Path
+import sys
+
+original = Path(sys.argv[1])
+directory = Path(sys.argv[2])
+text = original.read_text()
+before = 'always_comb\n            begin\n              assert final('
+assert text.count(before) == 1
+copy = directory / original.name
+copy.write_text(text.replace(before, 'always @(posedge clk)\n            begin\n              assert (', 1))
+manifest = directory / 'sources.f'
+files = []
+for line in manifest.read_text().splitlines():
+    if line.startswith('+incdir+'):
+        files.append('+incdir+' + str(Path(line[8:]).resolve()))
+    else:
+        files.append(str((copy if line == str(original) else Path(line)).resolve()))
+manifest.write_text('\n'.join(files) + '\n')
+PY
+rtl_args=()
+case "$profile" in
+  p1) top=a7_subsystem; test=p1.cpp ;;
+  fsm|microcode)
+    top=a7_run
+    test=uart.cpp
+    [[ "$profile" == fsm ]] && rtl_args+=(-Gfsm_p=1)
+    realpath a7/reuse/uart_primitives.v a7/reuse/cheshire_fase_uart.sv \
+      ../ctrl-v1/rtl/NulCPUCtrlMP.v ../ctrl-v1/rtl/NulCPUCtrlMPMicrocode.v \
+      a7/rtl/a7_fase_system.sv a7/rtl/a7_run.sv >> "$out/sources.f"
+    ;;
+  *) echo "unknown profile $profile" >&2; exit 2 ;;
+esac
+exec verilator --cc --exe --build -j 4 --assert -Wno-fatal +define+BP_FASE \
+  --top-module "$top" --Mdir "$out" -f "$out/sources.f" "${rtl_args[@]}" \
+  -CFLAGS '-std=c++20' "$PWD/a7/sim/$test"
