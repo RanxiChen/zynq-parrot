@@ -1,5 +1,6 @@
 // Load a small M-mode handoff program through the native BP configuration port.
 module a7_boot
+  #(parameter int unsigned START_DELAY = 16)
   (input logic clk, reset, memory_ready
    , output logic [33:0] awaddr
    , output logic awvalid
@@ -16,6 +17,9 @@ module a7_boot
   localparam logic [33:0] boot_base = 34'h082000000;
   logic [3:0] index;
   logic aw_sent, w_sent;
+  localparam int unsigned delay_width_lp = (START_DELAY > 0) ? $clog2(START_DELAY + 1) : 1;
+  localparam logic [delay_width_lp-1:0] start_delay_lp = delay_width_lp'(START_DELAY);
+  logic [delay_width_lp-1:0] start_count;
 
   always_comb begin
     awaddr = '0;
@@ -34,7 +38,7 @@ module a7_boot
     endcase
   end
 
-  wire active = memory_ready & ~reset & ~fault & (index < 9);
+  wire active = memory_ready & ~reset & ~fault & (start_count == start_delay_lp) & (index < 9);
   assign awvalid = active & ~aw_sent;
   assign wvalid = active & ~w_sent;
   assign bready = active & aw_sent & w_sent;
@@ -42,10 +46,12 @@ module a7_boot
   always_ff @(posedge clk) begin
     if (reset) begin
       index <= '0;
+      start_count <= '0;
       aw_sent <= 1'b0;
       w_sent <= 1'b0;
       fault <= 1'b0;
     end else begin
+      if (start_count < start_delay_lp) start_count <= start_count + 1'b1;
       if (awvalid & awready) aw_sent <= 1'b1;
       if (wvalid & wready) w_sent <= 1'b1;
       if (bvalid & bready) begin
