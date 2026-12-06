@@ -58,14 +58,14 @@ UART
       uart="$out/uart_primitives_fast.v"
     fi
     realpath "$uart" a7/reuse/cheshire_fase_uart.sv \
-      ../ctrl-v1/rtl/NulCPUCtrlMP.v ../ctrl-v1/rtl/NulCPUCtrlMPMicrocode.v \
+      a7/ctrl-v1/rtl/NulCPUCtrlMP.v a7/ctrl-v1/rtl/NulCPUCtrlMPMicrocode.v \
       a7/rtl/a7_fase_system.sv a7/rtl/a7_run.sv >> "$out/sources.f"
     ;;
   bar)
     top=a7_run
     test=bar.cpp
     rtl_args+=(+define+A7_SIM_BAR)
-    realpath ../ctrl-v1/rtl/NulCPUCtrlMP.v ../ctrl-v1/rtl/NulCPUCtrlMPMicrocode.v \
+    realpath a7/ctrl-v1/rtl/NulCPUCtrlMP.v a7/ctrl-v1/rtl/NulCPUCtrlMPMicrocode.v \
       a7/board/a7_pcie_mailbox.sv a7/reuse/fase_byte_fifo.v \
       a7/reuse/fase_stage1_bar.v a7/reuse/fase_stage1_reset.v \
       a7/rtl/a7_fase_system.sv a7/rtl/a7_run.sv >> "$out/sources.f"

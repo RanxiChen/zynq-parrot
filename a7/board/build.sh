@@ -7,7 +7,7 @@ mode=${3:-fresh}
 out=$(realpath -m "$2")
 mkdir -p "$out"
 git rev-parse HEAD > "$out/source-revision"
-vivado=/home/chen/Tool/FPGA/Vivado/2022.2/bin/vivado
+vivado=${VIVADO:-vivado}
 source_script=$root/a7/board/build.tcl
 arguments=("$root" "$out" "$profile" "$mode")
 if [[ "$mode" == reroute || "$mode" == hold-fix || "$mode" == reset-fabric ]]; then
@@ -21,7 +21,7 @@ run() {
 }
 while true; do
     for slot in 0 1; do
-        exec 9>"/home/chen/.locks/vivado-slot-$slot"
+        exec 9>"${VIVADO_LOCK_DIR:-${TMPDIR:-/tmp}}/vivado-slot-$slot"
         if flock -n 9; then
             printf 'Reserved Vivado slot %s\n' "$slot"
             run "$slot"

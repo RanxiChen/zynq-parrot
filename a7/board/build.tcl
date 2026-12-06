@@ -23,7 +23,7 @@ foreach entry [split [string trim [exec python3 $root/a7/sources.py --fpga]] "\n
         lappend rtl $root/$entry
     }
 }
-lappend rtl $root/a7/rtl/a7_fase_system.sv $root/../ctrl-v1/rtl/NulCPUCtrlMPMicrocode.v $root/../ctrl-v1/rtl/NulCPUCtrlMP.v
+lappend rtl $root/a7/rtl/a7_fase_system.sv $root/a7/ctrl-v1/rtl/NulCPUCtrlMPMicrocode.v $root/a7/ctrl-v1/rtl/NulCPUCtrlMP.v
 lappend rtl $root/a7/board/a7_ddr_gate.sv $root/a7/board/a7_io_error.sv $root/a7/board/a7_kcu105.sv
 set defines {BP_FASE}
 if {$profile eq "uart"} {
@@ -55,7 +55,7 @@ set_property include_dirs $includes [current_fileset]
 set_property verilog_define $defines [current_fileset]
 
 if {$mode eq "fresh"} {
-    set rom [file normalize $root/../ctrl-v1/src/main/resources/fase_ctrl_microcode.hex]
+    set rom [file normalize $root/a7/ctrl-v1/src/main/resources/fase_ctrl_microcode.hex]
     add_files -norecurse $rom
     set_property file_type {Memory Initialization Files} [get_files $rom]
     set setup [open $out/pre-synth.tcl w]

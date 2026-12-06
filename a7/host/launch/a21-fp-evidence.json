@@ -1,0 +1,50 @@
+{
+  "cva6": {
+    "gemm": {
+      "elf_sha256": "062054939993436e3a1379479d8d2a171086de302d1aa20d3991ca59282da417",
+      "differences": [
+        {
+          "array": "C",
+          "index": 833,
+          "cva6": "88.54",
+          "spike": "88.55",
+          "evidence": "A21 gemm-steps: k=7, fdiv.d 125/220, CVA6 lower by 1 ULP; final cell reproduced in RTL"
+        },
+        {
+          "array": "C",
+          "index": 38168,
+          "cva6": "45.13",
+          "spike": "45.14",
+          "evidence": "A21 gemm-steps: k=7, fdiv.d 184/240, CVA6 lower by 1 ULP; final cell reproduced in RTL"
+        }
+      ]
+    },
+    "lu": {
+      "elf_sha256": "8f9b3c49c6ac650ffa91cc65d435de7ba1ed4f61b644be7561cdfc675a58728e",
+      "differences": [],
+      "replay": {
+        "actual_sha256": "5f46d445ab2fbcedcb4f69ed9dd8367f55595ad79e838c2e9602091ab8b4aecf",
+        "reference_sha256": "e6a76a511822a93f263a5110303aba1f250e790d0e5bb31a58b8a357df87a558",
+        "evidence": "A21 MEDIUM lu operand-checked Spike replay using CVA6 RTL fdiv.d/fsqrt.d results; whole dump identical to board"
+      }
+    },
+    "cholesky": {
+      "elf_sha256": "b2d6f51706454a1523b219ceb30c15324c8c900d2bfbbb25412bd92a14294606",
+      "differences": [],
+      "replay": {
+        "actual_sha256": "1d9a15d3d63523b064c5d5ab3a61e4a9f2aca87a27f8a56f7e75235d4ee37acf",
+        "reference_sha256": "b70ebff8c05d58431e2979eac59eb7e77f929320a0268ab5eb33bed457360b48",
+        "evidence": "A21 MEDIUM cholesky operand-checked Spike replay using CVA6 RTL fdiv.d/fsqrt.d results; whole dump identical to board"
+      }
+    },
+    "fdtd-2d": {
+      "elf_sha256": "2ca34868f3e68a2bb43f926ef2c2c3a52ec15c285717f8f39e2152cad893dbae",
+      "differences": [],
+      "replay": {
+        "actual_sha256": "2d698c2cef11e13e674c396e9cdc9ad84d6237b5dbcdd679e1fafe4c9a04044f",
+        "reference_sha256": "ea5aa49ce917fd884156fed572753d10b440c359b38e1a1d39ff8023663b1306",
+        "evidence": "A21 FDTD-2D MEDIUM operand-checked Spike replay with 30,181 distinct CVA6 RTL fdiv.d results; whole dump identical to CVA6 board"
+      }
+    }
+  }
+}
