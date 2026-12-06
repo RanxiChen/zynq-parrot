@@ -1,12 +1,12 @@
 [submodule "import/black-parrot"]
     path = import/black-parrot
-    url = https://github.com/black-parrot/black-parrot.git
-    branch = master
+	url = https://github.com/RanxiChen/black-parrot.git
+	branch = kcu105-blackparrot
     ignore = dirty
 [submodule "import/black-parrot-subsystems"]
     path = import/black-parrot-subsystems
-    url = https://github.com/black-parrot-hdk/black-parrot-subsystems
-    branch = main
+	url = https://github.com/RanxiChen/black-parrot-subsystems.git
+	branch = kcu105-blackparrot
     ignore = dirty
 [submodule "import/bsg_manycore"]
     path = import/bsg_manycore

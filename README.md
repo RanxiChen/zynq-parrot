@@ -1,3 +1,46 @@
+# BlackParrot on KCU105（本分支说明）
+
+本分支 `kcu105-blackparrot` 是在上游 [ZynqParrot](https://github.com/black-parrot-hdk/zynq-parrot) 基础上，把单核 BlackParrot 移植到 Xilinx **KCU105**（xcku040）开发板的版本。上游原有内容保留不变，原 README 见下文。
+
+## 这个分支做了什么
+
+- 基于上游提交 `88e2198`，新增改动全部位于 `a7/` 目录（`a7` 为开发时的目录代号），未修改上游原有文件。
+- BlackParrot 核心沿用上游 `bp_axi_top → bp_processor → bp_unicore` 单核结构，运行在 50 MHz，外接板载 DDR4。
+- 板级外壳：DDR4、时钟与复位、PCIe（BAR 方式访问）、UART、KCU105 引脚约束和 Vivado 构建脚本。
+- 核心内接入了 FASE 运行控制接口。为此修改了两个子模块，改动已放在作者的 fork 中：
+  - `import/black-parrot` → [RanxiChen/black-parrot](https://github.com/RanxiChen/black-parrot) 分支 `kcu105-blackparrot`
+  - `import/black-parrot-subsystems` → [RanxiChen/black-parrot-subsystems](https://github.com/RanxiChen/black-parrot-subsystems) 分支 `kcu105-blackparrot`
+
+## 目录
+
+| 目录 | 内容 |
+|---|---|
+| `a7/rtl/` | BlackParrot 子系统、启动与运行控制 |
+| `a7/board/` | KCU105 顶层、DDR/PCIe 封装、引脚约束、Vivado 构建脚本 |
+| `a7/reuse/` | 从 KCU105 板级工程复用的 PCIe/DDR/UART 源文件，来源见 `a7/reuse/README.md` |
+| `a7/sim/` | 仿真测试台 |
+| `a7/handoff/` | 上板交付与验证脚本 |
+
+## 获取代码
+
+```bash
+git clone -b kcu105-blackparrot https://github.com/RanxiChen/zynq-parrot.git
+cd zynq-parrot
+git submodule update --init --recursive
+```
+
+## 当前状态与已知限制
+
+- 本分支对应的硬件镜像已在 KCU105 实板上完成回归测试。
+- 程序数据通过 PCIe BAR 传输，整页 DMA 未启用。
+- 构建依赖 FASE 控制器 RTL 与微码 ROM，脚本从同级目录 `../ctrl-v1` 读取，该部分**尚未公开**，因此本仓库暂不能独立构建出比特流。
+- 主机端软件尚未公开。
+- `a7/board/build.sh`、`a7/handoff/`、`a7/sim/` 中的部分脚本包含开发机上的绝对路径（Vivado 安装位置等），使用前需按本地环境修改。
+
+以上限制将在后续版本中整理。
+
+---
+
 # ZynqParrot Co-simulation / Co-emulation Environment
 
 ZynqParrot enables rapid design iteration of Accelerators on Zynq FPGAs.
